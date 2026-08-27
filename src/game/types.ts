@@ -25,6 +25,8 @@ export type EventKind =
   | "market_shift"
   | "media";
 
+export type OfferProfile = "conservative" | "balanced" | "aggressive";
+
 export interface HistoryEntry {
   id: string;
   turn: number;

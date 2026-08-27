@@ -24,6 +24,6 @@ When `document.modelContext.registerTool` is available, every tool in `src/webmc
 - `create_investor_offer`
 - `create_acquisition_offer`
 
-Mutation handlers validate input, referenced entities, budget, and event legality. They create pending events and history entries; they do not directly assign cash, revenue, valuation, behavior, or ownership. Player choices resolve those events through the deterministic engine.
+Mutation handlers validate input, referenced entities, budget, and event legality. They create pending events and history entries; they do not directly assign cash, revenue, valuation, behavior, or ownership. Investor and acquisition tools accept a constrained `offerProfile` rather than an amount; the deterministic engine derives the amount from current company state. Player choices resolve those events through the deterministic engine.
 
 The system intentionally does not expose arbitrary state patches or `setCompanyState`.

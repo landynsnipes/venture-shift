@@ -1,6 +1,6 @@
 import { acquisitionOfferSchema, competitorMoveSchema, customerOpportunitySchema, employeeEventSchema, investorOfferSchema, toolInputSchemas } from "./schemas";
 import { useGameStore } from "../store/gameStore";
-import { formatMoney, historyEntry } from "../game/engine";
+import { calculateAcquisitionOffer, calculateInvestorOffer, formatMoney, historyEntry } from "../game/engine";
 import type { DirectorAction, GameEvent, GameState } from "../game/types";
 
 type ToolHandler = (input?: unknown) => Promise<unknown>;
@@ -110,8 +110,14 @@ export const directorTools: VentureTool[] = [
       const current = state();
       const employee = current.employees.find((item) => item.id === input.employeeId && item.status === "employee");
       if (!employee) return reject("trigger_employee_event", input, "Unknown active employee.");
+      const copy = {
+        retention_risk: { title: "IS QUESTIONING THE FUTURE", description: "has asked for a clearer path and is reconsidering their future at Meridian.", match: "Offer a retention package", letGo: "Let them go" },
+        burnout: { title: "IS SHOWING SIGNS OF BURNOUT", description: "is showing signs of burnout after sustained pressure. Their workload needs a leadership response.", match: "Reduce their load", letGo: "Push through the quarter" },
+        promotion_interest: { title: "IS READY FOR MORE", description: "believes their contribution has outgrown their current role and is asking for a promotion.", match: "Promote and retain", letGo: "Defer the promotion" },
+        talent_poaching: { title: "HAS ANOTHER OFFER", description: "has been approached by a better-funded competitor. Their loyalty and recent treatment will shape what happens next.", match: "Match the offer", letGo: "Let them go" },
+      }[input.eventType];
       return spend("trigger_employee_event", input, 10, `${employee.name} is reconsidering their future at Meridian.`, {
-        kind: "employee_event", title: `${employee.name.toUpperCase()} HAS ANOTHER OFFER`, description: `${employee.name} has been approached by a better-funded competitor. Their loyalty and recent treatment will shape what happens next.`, source: "director", severity: "major", choices: [{ id: "match", label: "Match the offer", description: "Increase compensation and protect retention." }, { id: "let-go", label: "Let them go", description: "Protect cash, but lose a key contributor." }], entityIds: [employee.id], metadata: { eventType: input.eventType, rationale: input.rationale },
+        kind: "employee_event", title: `${employee.name.toUpperCase()} ${copy.title}`, description: `${employee.name} ${copy.description}`, source: "director", severity: "major", choices: [{ id: "match", label: copy.match, description: "Invest in the employee outcome." }, { id: "let-go", label: copy.letGo, description: "Accept the deterministic consequence of not intervening." }], entityIds: [employee.id], metadata: { eventType: input.eventType, rationale: input.rationale },
       });
     },
   },
@@ -125,8 +131,9 @@ export const directorTools: VentureTool[] = [
       const current = state();
       const investor = current.investors.find((item) => item.id === input.investorId);
       if (!investor) return reject("create_investor_offer", input, "Unknown investor.");
-      return spend("create_investor_offer", input, 18, `${investor.name} offered ${formatMoney(input.amount)} in new capital.`, {
-        kind: "investor_offer", title: `${investor.name.toUpperCase()} WANTS IN`, description: `${investor.name} believes Meridian can become a category leader and has offered ${formatMoney(input.amount)}.`, source: "director", severity: "major", choices: [{ id: "accept", label: "Accept offer", description: "Take capital and dilute founder ownership." }, { id: "decline", label: "Decline offer", description: "Keep control and remain bootstrapped." }], entityIds: [investor.id], metadata: { amount: input.amount, rationale: input.rationale },
+      const amount = calculateInvestorOffer(current.company, input.offerProfile);
+      return spend("create_investor_offer", input, 18, `${investor.name} offered ${formatMoney(amount)} in new capital.`, {
+        kind: "investor_offer", title: `${investor.name.toUpperCase()} WANTS IN`, description: `${investor.name} believes Meridian can become a category leader and has calculated a ${input.offerProfile} offer of ${formatMoney(amount)} from the current company state.`, source: "director", severity: "major", choices: [{ id: "accept", label: "Accept offer", description: "Take calculated capital and dilute founder ownership." }, { id: "decline", label: "Decline offer", description: "Keep control and remain bootstrapped." }], entityIds: [investor.id], metadata: { amount, offerProfile: input.offerProfile, rationale: input.rationale },
       });
     },
   },
@@ -137,8 +144,9 @@ export const directorTools: VentureTool[] = [
     annotations: { readOnlyHint: false },
     execute: async (raw) => {
       const input = acquisitionOfferSchema.parse(raw);
-      return spend("create_acquisition_offer", input, 35, `${input.buyer} made an acquisition offer.`, {
-        kind: "acquisition_offer", title: `${input.buyer.toUpperCase()} HAS MADE AN OFFER`, description: `${input.buyer} offered ${formatMoney(input.amount)} for Meridian Systems because of its product and team.`, source: "director", severity: "major", choices: [{ id: "accept", label: "Accept acquisition", description: "End the run with a strategic exit." }, { id: "decline", label: "Decline offer", description: "Keep building independently." }], entityIds: [], metadata: { amount: input.amount, buyer: input.buyer, rationale: input.rationale },
+      const amount = calculateAcquisitionOffer(state().company, input.offerProfile);
+      return spend("create_acquisition_offer", input, 35, `${input.buyer} made a ${formatMoney(amount)} acquisition offer.`, {
+        kind: "acquisition_offer", title: `${input.buyer.toUpperCase()} HAS MADE AN OFFER`, description: `${input.buyer} calculated a ${input.offerProfile} offer of ${formatMoney(amount)} for Meridian Systems based on its product, team, and current valuation.`, source: "director", severity: "major", choices: [{ id: "accept", label: "Accept acquisition", description: "End the run with a strategic exit." }, { id: "decline", label: "Decline offer", description: "Keep building independently." }], entityIds: [], metadata: { amount, buyer: input.buyer, offerProfile: input.offerProfile, rationale: input.rationale },
       });
     },
   },

@@ -1,4 +1,4 @@
-import { clamp, runwayMonths, type AfterActionReview, type CompanyState, type Customer, type Employee, type GameEvent, type GameState, type HistoryEntry, type PlayerAction } from "./types";
+import { clamp, runwayMonths, type AfterActionReview, type CompanyState, type Customer, type Employee, type GameEvent, type GameState, type HistoryEntry, type OfferProfile, type PlayerAction } from "./types";
 
 export const BASE_MONTHLY_EXPENSES = 11_500;
 
@@ -14,6 +14,14 @@ export const recalculateCompany = (company: CompanyState, employees: Employee[],
   const valuation = Math.max(0, Math.round(monthlyRevenue * 48 + company.productQuality * 25_000 + company.reputation * 30_000));
   return { ...company, monthlyRevenue, monthlyExpenses, valuation };
 };
+
+const offerMultipliers: Record<OfferProfile, number> = { conservative: 0.65, balanced: 1, aggressive: 1.4 };
+
+export const calculateInvestorOffer = (company: CompanyState, profile: OfferProfile): number =>
+  Math.round(Math.max(250_000, company.valuation * offerMultipliers[profile] * (company.stage === "seed" ? 0.8 : 1)));
+
+export const calculateAcquisitionOffer = (company: CompanyState, profile: OfferProfile): number =>
+  Math.round(Math.max(1_000_000, company.valuation * ({ conservative: 1.05, balanced: 1.5, aggressive: 2.1 }[profile])));
 
 const average = (values: number[], fallback: number): number =>
   values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : fallback;

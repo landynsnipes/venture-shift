@@ -18,7 +18,7 @@ export const runLocalDirectorCycle = async (): Promise<void> => {
     } else if (current.company.productQuality >= 60 && current.director.budget >= 7) {
       await localDirectorAdapter.invoke("introduce_customer_opportunity", { segment: "security-heavy enterprise", strategicValue: "high", requirementsProfile: "security review and audit logs", rationale: directorReason(current) });
     } else if (current.time.turn >= 4 && current.director.budget >= 18) {
-      await localDirectorAdapter.invoke("create_investor_offer", { investorId: "apex-ventures", amount: 650000, rationale: directorReason(current) });
+      await localDirectorAdapter.invoke("create_investor_offer", { investorId: "apex-ventures", offerProfile: "balanced", rationale: directorReason(current) });
     }
   } catch {
     // A local fallback is intentionally quiet when its bounded budget is exhausted.

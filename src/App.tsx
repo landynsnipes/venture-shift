@@ -26,11 +26,12 @@ function Metric({ label, value, detail, tone = "" }: { label: string; value: str
 
 function App() {
   const game = useGameStore();
-  const [mcpSupported, setMcpSupported] = useState(false);
+  const [mcpStatus, setMcpStatus] = useState<"checking" | "connected" | "fallback" | "error">("checking");
 
   useEffect(() => {
-    const result = registerWebMCPTools();
-    setMcpSupported(result.supported);
+    void registerWebMCPTools().then((result) => {
+      setMcpStatus(result.supported ? "connected" : result.error ? "error" : "fallback");
+    });
   }, []);
 
   const activeEmployees = game.employees.filter((employee) => employee.status === "employee");
@@ -45,7 +46,7 @@ function App() {
 
   const advanceGame = () => {
     game.advance();
-    window.setTimeout(() => void runLocalDirectorCycle(), 40);
+    if (mcpStatus === "fallback" || mcpStatus === "error") window.setTimeout(() => void runLocalDirectorCycle(), 40);
   };
 
   const doAction = (action: PlayerAction) => game.playerAction(action);
@@ -55,7 +56,7 @@ function App() {
       <header className="topbar">
         <div className="brand"><span className="brand-mark">↗</span><div><strong>VENTURE<span>//</span>SHIFT</strong><small>AI-DIRECTED BUSINESS SIMULATION</small></div></div>
         <div className="topbar-center"><span className="eyebrow">COMPANY / {game.company.industry.toUpperCase()}</span><strong>{game.company.name}</strong></div>
-        <div className="topbar-right"><div className="status-pill"><i /> {mcpSupported ? "WEBMCP CONNECTED" : "LOCAL DIRECTOR ADAPTER"}</div><span className="period">{formatQuarter(game.time)}</span><button className="icon-button" onClick={game.reset} title="Start a new company"><RefreshCw size={16} /></button></div>
+        <div className="topbar-right"><div className={`status-pill ${mcpStatus === "error" ? "status-error" : ""}`}><i /> {mcpStatus === "connected" ? "WEBMCP CONNECTED" : mcpStatus === "checking" ? "CHECKING WEBMCP" : mcpStatus === "error" ? "WEBMCP REGISTRATION FAILED" : "LOCAL DIRECTOR ADAPTER"}</div><span className="period">{formatQuarter(game.time)}</span><button className="icon-button" onClick={game.reset} title="Start a new company"><RefreshCw size={16} /></button></div>
       </header>
 
       <section className="subbar">
