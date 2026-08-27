@@ -159,6 +159,56 @@ export interface GameEvent {
   metadata: Record<string, string | number | boolean>;
 }
 
+export interface CriticalDecision {
+  historyId: string;
+  turn: number;
+  year: number;
+  quarter: number;
+  summary: string;
+  category: HistoryCategory;
+  importance: number;
+}
+
+export interface ScenarioCause {
+  trigger: string;
+  consequence: string;
+  evidence: string;
+}
+
+export interface ScenarioEvolutionSummary {
+  summary: string;
+  causes: ScenarioCause[];
+}
+
+export interface AfterActionReview {
+  gameId: string;
+  finalState: {
+    year: number;
+    quarter: number;
+    valuation: number;
+    annualRecurringRevenue: number;
+    cash: number;
+    employees: number;
+    customers: number;
+    founderOwnership: number;
+    morale: number;
+    reputation: number;
+  };
+  performance: {
+    survival: number;
+    growth: number;
+    financialDiscipline: number;
+    employeeOutcomes: number;
+    customerOutcomes: number;
+    productExecution: number;
+  };
+  leadershipProfile: CEOBehavior;
+  criticalDecisions: CriticalDecision[];
+  majorScenarioEvents: HistoryEntry[];
+  scenarioEvolution: ScenarioEvolutionSummary;
+  outcome: "bankruptcy" | "acquisition" | "profitable" | "growth" | "user_ended";
+}
+
 export interface DirectorAction {
   id: string;
   toolName: string;
@@ -192,7 +242,8 @@ export interface GameState {
   pendingEvents: GameEvent[];
   director: DirectorState;
   metadata: { gameId: string; createdAt: string; updatedAt: string };
-  status: "active" | "bankrupt" | "acquired";
+  status: "active" | "bankrupt" | "acquired" | "ended";
+  review?: AfterActionReview;
 }
 
 export type PlayerAction =

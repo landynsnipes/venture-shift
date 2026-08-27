@@ -1,4 +1,4 @@
-import { clamp, runwayMonths, type CompanyState, type Customer, type Employee, type GameEvent, type GameState, type HistoryEntry, type PlayerAction } from "./types";
+import { clamp, runwayMonths, type AfterActionReview, type CompanyState, type Customer, type Employee, type GameEvent, type GameState, type HistoryEntry, type PlayerAction } from "./types";
 
 export const BASE_MONTHLY_EXPENSES = 11_500;
 
@@ -13,6 +13,69 @@ export const recalculateCompany = (company: CompanyState, employees: Employee[],
   const monthlyExpenses = BASE_MONTHLY_EXPENSES + company.marketingBudget + employeePayroll(employees);
   const valuation = Math.max(0, Math.round(monthlyRevenue * 48 + company.productQuality * 25_000 + company.reputation * 30_000));
   return { ...company, monthlyRevenue, monthlyExpenses, valuation };
+};
+
+const average = (values: number[], fallback: number): number =>
+  values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : fallback;
+
+export const buildAfterActionReview = (state: GameState, outcome: AfterActionReview["outcome"]): AfterActionReview => {
+  const activeEmployees = state.employees.filter((employee) => employee.status === "employee");
+  const activeCustomers = state.customers.filter((customer) => customer.status === "active" || customer.status === "at_risk");
+  const importantPlayerHistory = state.history
+    .filter((entry) => entry.category === "player")
+    .sort((a, b) => b.importance - a.importance || b.turn - a.turn)
+    .slice(0, 8)
+    .sort((a, b) => a.turn - b.turn)
+    .map((entry) => ({
+      historyId: entry.id, turn: entry.turn, year: entry.year, quarter: entry.quarter,
+      summary: entry.summary, category: entry.category, importance: entry.importance,
+    }));
+  const majorScenarioEvents = state.history.filter((entry) => entry.category === "director").slice(0, 8);
+  const causes: AfterActionReview["scenarioEvolution"]["causes"] = [];
+  if (state.behavior.controlPreference >= 60) {
+    causes.push({ trigger: "Founder-controlled decisions", consequence: "Runway and ownership tension became central to the scenario.", evidence: `Control preference reached ${state.behavior.controlPreference}.` });
+  }
+  if (state.behavior.productFocus >= 60) {
+    causes.push({ trigger: "Engineering-heavy product investment", consequence: "Product strength made competitors and strategic customers more relevant.", evidence: `Product focus reached ${state.behavior.productFocus}; product quality ended at ${state.company.productQuality}.` });
+  }
+  if (state.behavior.employeeLoyalty >= 60) {
+    causes.push({ trigger: "Retention-focused leadership", consequence: "Employee continuity and talent competition became meaningful pressure points.", evidence: `Employee loyalty reached ${state.behavior.employeeLoyalty}.` });
+  }
+  if (state.behavior.growthAggression >= 60) {
+    causes.push({ trigger: "Aggressive growth choices", consequence: "Capital, hiring, and operational pressure moved to the foreground.", evidence: `Growth aggression reached ${state.behavior.growthAggression}.` });
+  }
+  if (state.behavior.customerFocus >= 60) {
+    causes.push({ trigger: "Customer-led strategy", consequence: "Enterprise opportunities and customer requirements shaped the run.", evidence: `Customer focus reached ${state.behavior.customerFocus}.` });
+  }
+  if (!causes.length) {
+    causes.push({ trigger: "Balanced CEO decisions", consequence: "The Director continued existing market and runway threads without a dominant strategic emphasis.", evidence: "No single leadership metric exceeded the adaptive emphasis threshold." });
+  }
+  const emphasis = causes.slice(0, 2).map((cause) => cause.trigger.toLowerCase()).join(" and ");
+  const directorEmphasis = majorScenarioEvents.length
+    ? `The Director introduced ${majorScenarioEvents.length} bounded situation${majorScenarioEvents.length === 1 ? "" : "s"} around ${emphasis}.`
+    : "The Director observed the run without introducing a major external situation.";
+  return {
+    gameId: state.metadata.gameId,
+    finalState: {
+      year: state.time.year, quarter: state.time.quarter, valuation: state.company.valuation,
+      annualRecurringRevenue: state.company.monthlyRevenue * 12, cash: state.company.cash,
+      employees: activeEmployees.length, customers: activeCustomers.length,
+      founderOwnership: state.company.founderOwnership, morale: state.company.morale, reputation: state.company.reputation,
+    },
+    performance: {
+      survival: outcome === "bankruptcy" ? 0 : clamp(70 + Math.min(30, state.time.turn * 4)),
+      growth: clamp((state.company.monthlyRevenue / 42_000) * 45 + state.company.reputation * 0.35),
+      financialDiscipline: clamp(state.behavior.financialDiscipline * 0.7 + (state.company.cash > 0 ? 30 : 0)),
+      employeeOutcomes: clamp(average(activeEmployees.map((employee) => (employee.morale + employee.loyalty) / 2), state.company.morale)),
+      customerOutcomes: clamp(average(activeCustomers.map((customer) => (customer.health + customer.satisfaction) / 2), state.company.reputation)),
+      productExecution: clamp(state.company.productQuality * 0.65 + (100 - state.company.technicalDebt) * 0.25 + state.company.engineeringCapacity * 0.1),
+    },
+    leadershipProfile: { ...state.behavior },
+    criticalDecisions: importantPlayerHistory,
+    majorScenarioEvents,
+    scenarioEvolution: { summary: `${directorEmphasis} The simulation kept its rules and outcomes deterministic while the scenario adapted to the participant's decisions.`, causes },
+    outcome,
+  };
 };
 
 export const historyEntry = (
@@ -144,7 +207,10 @@ export const advanceQuarter = (state: GameState): GameState => {
   next.director.lastCycleStatus = "observing";
   next.company = recalculateCompany(next.company, next.employees, next.customers);
   next.history = [historyEntry(next, `Quarter advanced. Meridian closed the period at ${formatMoney(next.company.cash)} cash.`), ...next.history].slice(0, 80);
-  if (next.company.cash <= 0) next.status = "bankrupt";
+  if (next.company.cash <= 0) {
+    next.status = "bankrupt";
+    next.review = buildAfterActionReview(next, "bankruptcy");
+  }
   next.metadata.updatedAt = new Date().toISOString();
   return next;
 };
@@ -173,6 +239,17 @@ export const resolveEvent = (state: GameState, eventId: string, choiceId: string
   }
   next.company = recalculateCompany(next.company, next.employees, next.customers);
   next.history = [historyEntry(next, `${event.title}: ${choiceId.replaceAll("-", " ")}.`, "player", event.entityIds, 65), ...next.history].slice(0, 80);
+  if (next.status === "acquired") next.review = buildAfterActionReview(next, "acquisition");
+  next.metadata.updatedAt = new Date().toISOString();
+  return next;
+};
+
+export const endSimulation = (state: GameState): GameState => {
+  if (state.status !== "active") return state.review ? state : { ...state, review: buildAfterActionReview(state, state.status === "bankrupt" ? "bankruptcy" : "acquisition") };
+  const next = structuredClone(state) as GameState;
+  next.status = "ended";
+  next.history = [historyEntry(next, "CEO ended the simulation and requested an After Action Review.", "player", undefined, 90), ...next.history].slice(0, 80);
+  next.review = buildAfterActionReview(next, next.company.monthlyRevenue >= next.company.monthlyExpenses ? "profitable" : next.company.monthlyRevenue > 42_000 ? "growth" : "user_ended");
   next.metadata.updatedAt = new Date().toISOString();
   return next;
 };

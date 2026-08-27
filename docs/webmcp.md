@@ -1,8 +1,8 @@
 # WebMCP contract
 
-Registration is intentionally direct and discoverable in `src/webmcp/registerTools.ts`.
+Registration is intentionally direct and discoverable in `src/webmcp/registerTools.ts`. The application calls the native imperative `document.modelContext.registerTool()` API during startup; WebMCP is not a later adapter and no traditional MCP server is required.
 
-When `document.modelContext.registerTool` is available, every tool in `src/webmcp/tools.ts` is registered with a name, description, schema, read-only annotation, and executable handler. When it is unavailable, `localDirectorAdapter.invoke` exposes the same handler surface for local development.
+When `document.modelContext.registerTool` is available, every tool in `src/webmcp/tools.ts` is registered with a name, description, schema, read-only annotation, and executable handler. When it is unavailable, `localDirectorAdapter.invoke` exposes the same underlying capability handlers as a local deterministic test harness.
 
 ## Read capabilities
 

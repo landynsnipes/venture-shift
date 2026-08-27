@@ -1,6 +1,6 @@
 import { acquisitionOfferSchema, competitorMoveSchema, customerOpportunitySchema, employeeEventSchema, investorOfferSchema, toolInputSchemas } from "./schemas";
 import { useGameStore } from "../store/gameStore";
-import { formatMoney } from "../game/engine";
+import { formatMoney, historyEntry } from "../game/engine";
 import type { DirectorAction, GameEvent, GameState } from "../game/types";
 
 type ToolHandler = (input?: unknown) => Promise<unknown>;
@@ -25,13 +25,34 @@ const spend = (toolName: string, input: Record<string, unknown>, cost: number, s
   const current = useGameStore.getState();
   if (current.director.budget < cost) reject(toolName, input, "Director Budget is insufficient for this intervention.");
   const nextEvent: GameEvent = { ...event, id: `${toolName}-${Date.now()}`, createdTurn: current.time.turn, status: "pending" };
-  current.addEvent(nextEvent);
-  useGameStore.setState((previous) => ({ director: { ...previous.director, budget: previous.director.budget - cost } }));
+  const eventHistory = historyEntry(current, `${nextEvent.title}: ${nextEvent.description}`, "director", nextEvent.entityIds, nextEvent.severity === "major" ? 85 : 70);
+  const threadType = nextEvent.kind === "competitor_move" ? "competitor"
+    : nextEvent.kind === "employee_event" ? "employee"
+    : nextEvent.kind === "customer_opportunity" ? "customer"
+    : nextEvent.kind === "investor_offer" || nextEvent.kind === "acquisition_offer" ? "investor"
+    : "market";
+  useGameStore.setState((previous) => ({
+    pendingEvents: [nextEvent, ...previous.pendingEvents],
+    history: [eventHistory, ...previous.history].slice(0, 80),
+    threads: previous.threads.map((thread) => thread.type === threadType || ((nextEvent.kind === "investor_offer" || nextEvent.kind === "acquisition_offer") && thread.id === "runway-pressure") || thread.relatedEntityIds.some((id) => nextEvent.entityIds.includes(id))
+      ? { ...thread, status: "escalating", importance: Math.min(100, thread.importance + 8), lastReferencedTurn: previous.time.turn }
+      : thread),
+    director: { ...previous.director, budget: previous.director.budget - cost },
+  }));
   log(toolName, input, "success", summary);
   return { ok: true, eventId: nextEvent.id, summary, budgetRemaining: current.director.budget - cost };
 };
 
-const readTool = (name: string, description: string, execute: ToolHandler): VentureTool => ({ name, description, annotations: { readOnlyHint: true }, execute });
+const readTool = (name: string, description: string, execute: ToolHandler): VentureTool => ({
+  name,
+  description,
+  annotations: { readOnlyHint: true },
+  execute: async (input) => {
+    const result = await execute(input);
+    log(name, input && typeof input === "object" ? input as Record<string, unknown> : {}, "success", `Read ${name.replaceAll("_", " ")}.`);
+    return result;
+  },
+});
 
 export const readTools: VentureTool[] = [
   readTool("get_company_state", "Read the current company state and time.", async () => ({ time: state().time, company: state().company, status: state().status })),

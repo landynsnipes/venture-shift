@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { applyPlayerAction, advanceQuarter, resolveEvent } from "../game/engine";
+import { applyPlayerAction, advanceQuarter, endSimulation, resolveEvent } from "../game/engine";
 import { createInitialState } from "../game/initialState";
 import type { DirectorAction, GameEvent, GameState, PlayerAction } from "../game/types";
 
@@ -11,6 +11,7 @@ interface GameStore extends GameState {
   playerAction: (action: PlayerAction) => void;
   advance: () => void;
   resolve: (eventId: string, choiceId: string) => void;
+  end: () => void;
   addEvent: (event: GameEvent) => void;
   recordTool: (action: DirectorAction) => void;
   updateInterpretation: (interpretation: string) => void;
@@ -27,16 +28,20 @@ export const useGameStore = create<GameStore>()(
       toolActivity: [],
       setView: (view) => set({ view }),
       playerAction: (action) => set((state) => {
-        const { view, toolActivity, setView, playerAction, advance, resolve, addEvent, recordTool, updateInterpretation, reset, ...game } = state;
+        const { view, toolActivity, setView, playerAction, advance, resolve, end, addEvent, recordTool, updateInterpretation, reset, ...game } = state;
         return { ...applyPlayerAction(game, action), view, toolActivity };
       }),
       advance: () => set((state) => {
-        const { view, toolActivity, setView, playerAction, advance, resolve, addEvent, recordTool, updateInterpretation, reset, ...game } = state;
+        const { view, toolActivity, setView, playerAction, advance, resolve, end, addEvent, recordTool, updateInterpretation, reset, ...game } = state;
         return { ...advanceQuarter(game), view, toolActivity };
       }),
       resolve: (eventId, choiceId) => set((state) => {
-        const { view, toolActivity, setView, playerAction, advance, resolve, addEvent, recordTool, updateInterpretation, reset, ...game } = state;
+        const { view, toolActivity, setView, playerAction, advance, resolve, end, addEvent, recordTool, updateInterpretation, reset, ...game } = state;
         return { ...resolveEvent(game, eventId, choiceId), view, toolActivity };
+      }),
+      end: () => set((state) => {
+        const { view, toolActivity, setView, playerAction, advance, resolve, end, addEvent, recordTool, updateInterpretation, reset, ...game } = state;
+        return { ...endSimulation(game), view, toolActivity };
       }),
       addEvent: (event) => set((state) => ({ pendingEvents: [event, ...state.pendingEvents] })),
       recordTool: (action) => set((state) => ({
