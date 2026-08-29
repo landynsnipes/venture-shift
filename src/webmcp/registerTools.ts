@@ -48,7 +48,7 @@ export const registerWebMCPTools = async (): Promise<{ supported: boolean; count
 export const localDirectorAdapter = {
   invoke: async (name: string, input: unknown) => {
     const tool = allTools.find((candidate) => candidate.name === name);
-    if (!tool) throw new Error(`Unknown Venture tool: ${name}`);
+    if (!tool) throw new Error(`Unknown LIFE//SHIFT tool: ${name}`);
     return tool.execute(input);
   },
 };

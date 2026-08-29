@@ -2,38 +2,39 @@
 
 ## The static scenario problem
 
-Traditional simulations often follow a pre-authored tree: a participant chooses from a fixed set of options, then the system presents a consequence that was written in advance. Designers must anticipate possible behavior, replayability is limited, and scenario complexity grows rapidly as branches multiply.
+Traditional simulations often follow a pre-authored tree. Designers must anticipate possible behavior, and complexity grows as branches multiply.
 
-VENTURE//SHIFT explores a different interaction contract:
+LIFE//SHIFT uses a different contract:
 
 ```text
-Rules + objectives + state + constraints
-                  ↓
-             Human action
-                  ↓
-        Persistent simulation state
-                  ↓
-                WebMCP
-                  ↓
-           AI scenario Director
-                  ↓
-          Bounded new situation
-                  ↓
-       Deterministic consequences
+Rules + state + constraints
+        ↓
+   Human action
+        ↓
+ Persistent simulation state
+        ↓
+      WebMCP
+        ↓
+   Director Cycle
+   observe or intervene once
+        ↓
+  Bounded circumstance
+        ↓
+ Deterministic consequences
 ```
 
 ## Deterministic rules, adaptive progression
 
-The application owns mathematical calculations, legal actions, scoring, state transitions, success and failure conditions, scenario constraints, safety boundaries, and Director Budget. These remain trusted and measurable.
+The application owns calculations, legal actions, scoring, state transitions, constraints, safety boundaries, and Director Budget.
 
-The AI Director owns adaptive scenario progression: which bounded situation emerges, when it appears, which persistent actor becomes relevant, and how an existing thread escalates. It cannot set cash, valuation, morale, scores, behavior metrics, or success state.
+The AI Director owns adaptive scenario progression: which bounded circumstance emerges, when it appears, and how a thread escalates. It cannot set cash, income, debt, net worth, skills, freedom, stability, wellbeing, or career scores.
 
-The business simulation is the reference implementation, not a generic training platform. The same architecture can later generalize to leadership development, cybersecurity exercises, incident response, sales, operations, emergency management, workplace safety, compliance, supply-chain planning, or command simulation.
+Life strategy is the reference experience because the decisions are universally understandable. The same architecture can support leadership training, cybersecurity exercises, incident response, emergency management, sales training, and other decision environments.
 
-## Training implications
+## Guardrails
 
-An After Action Review makes the training connection explicit without turning this MVP into courseware. It uses real final state, real history, real Director events, and deterministic leadership and performance metrics to show what the participant did and how the scenario evolved.
+The hackathon MVP does not model death, suicide, severe disease, pregnancy, divorce, or crime. It does not ingest real medical or financial-account data.
 
 ## Limitations
 
-The MVP has one business domain, a small actor set, local persistence, and a local fallback for browsers without WebMCP. It does not provide instructors, accounts, LMS integration, multi-tenancy, a scenario builder, or production training analytics. Those are future product directions rather than current claims.
+Native WebMCP still requires a capable Chrome + ChatGPT session. The local adapter is a fallback that uses the same tools, not a fake auto-invoke of ChatGPT.

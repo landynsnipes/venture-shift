@@ -1,83 +1,137 @@
 import { z } from "zod";
 
-export const competitorMoveSchema = z.object({
-  competitorId: z.string().min(1),
-  moveType: z.enum(["price_cut", "feature_launch", "funding_announcement", "talent_poaching", "customer_poaching", "market_expansion"]),
-  targetEntityId: z.string().optional(),
-  rationale: z.string().min(1).max(240),
+const cycleId = z.string().min(1).optional();
+const rationale = z.string().min(1).max(240);
+
+export const jobOpportunitySchema = z.object({
+  cycleId,
+  opportunityType: z.enum(["corporate", "startup", "promotion", "relocation"]),
+  quality: z.enum(["modest", "strong", "exceptional"]),
+  rationale,
 });
 
-export const customerOpportunitySchema = z.object({
-  segment: z.string().min(1).max(80),
-  strategicValue: z.enum(["low", "medium", "high"]),
-  requirementsProfile: z.string().min(1).max(120),
-  rationale: z.string().min(1).max(240),
+export const careerSetbackSchema = z.object({
+  cycleId,
+  setbackType: z.enum(["layoff", "stalled", "hours_spike"]),
+  rationale,
 });
 
-export const employeeEventSchema = z.object({
-  employeeId: z.string().min(1),
-  eventType: z.enum(["retention_risk", "burnout", "promotion_interest", "talent_poaching"]),
-  rationale: z.string().min(1).max(240),
+export const businessOpportunitySchema = z.object({
+  cycleId,
+  opportunityKind: z.enum(["customer", "mentor", "cofounder", "traction"]),
+  quality: z.enum(["modest", "strong", "exceptional"]),
+  rationale,
 });
 
-export const investorOfferSchema = z.object({
-  investorId: z.string().min(1),
-  offerProfile: z.enum(["conservative", "balanced", "aggressive"]),
-  rationale: z.string().min(1).max(240),
+export const financialEventSchema = z.object({
+  cycleId,
+  eventKind: z.enum(["expense", "windfall", "rate_shift"]),
+  severity: z.enum(["minor", "moderate", "major"]),
+  rationale,
 });
 
-export const acquisitionOfferSchema = z.object({
-  buyer: z.string().min(1).max(100),
-  offerProfile: z.enum(["conservative", "balanced", "aggressive"]),
-  rationale: z.string().min(1).max(240),
+export const networkOpportunitySchema = z.object({
+  cycleId,
+  quality: z.enum(["modest", "strong", "exceptional"]),
+  rationale,
 });
+
+export const housingEventSchema = z.object({
+  cycleId,
+  eventKind: z.enum(["repair", "appreciation", "relocation_pressure"]),
+  rationale,
+});
+
+export const worldEventSchema = z.object({
+  cycleId,
+  dimension: z.enum(["economy", "laborMarket", "housingMarket", "startupMarket", "interestEnvironment", "technologyTrend"]),
+  direction: z.enum(["up", "down"]),
+  rationale,
+});
+
+export const completeDirectorCycleSchema = z.object({
+  cycleId,
+  outcome: z.literal("observe_only"),
+  summary: z.string().min(1).max(240),
+});
+
+const cycleIdProperty = { type: "string" as const, description: "ID of the current pending Director Cycle opened after Advance 1 Year." };
 
 export const toolInputSchemas = {
-  create_competitor_move: {
+  create_job_opportunity: {
     type: "object",
     properties: {
-      competitorId: { type: "string", description: "ID of an existing competitor." },
-      moveType: { type: "string", enum: ["price_cut", "feature_launch", "funding_announcement", "talent_poaching", "customer_poaching", "market_expansion"], description: "A bounded strategic move the competitor can make." },
-      targetEntityId: { type: "string", description: "Optional existing employee or customer ID affected by the move." },
-      rationale: { type: "string", maxLength: 240, description: "Concise application-facing reason for continuing an existing thread." },
+      cycleId: cycleIdProperty,
+      opportunityType: { type: "string", enum: ["corporate", "startup", "promotion", "relocation"], description: "Bounded job circumstance type. The engine sets compensation." },
+      quality: { type: "string", enum: ["modest", "strong", "exceptional"], description: "Relative quality. The engine maps this to income using life state." },
+      rationale: { type: "string", maxLength: 240, description: "Why this opportunity follows current history and state." },
     },
-    required: ["competitorId", "moveType", "rationale"],
+    required: ["cycleId", "opportunityType", "quality", "rationale"],
   },
-  introduce_customer_opportunity: {
+  create_career_setback: {
     type: "object",
     properties: {
-      segment: { type: "string", maxLength: 80 },
-      strategicValue: { type: "string", enum: ["low", "medium", "high"] },
-      requirementsProfile: { type: "string", maxLength: 120 },
+      cycleId: cycleIdProperty,
+      setbackType: { type: "string", enum: ["layoff", "stalled", "hours_spike"] },
       rationale: { type: "string", maxLength: 240 },
     },
-    required: ["segment", "strategicValue", "requirementsProfile", "rationale"],
+    required: ["cycleId", "setbackType", "rationale"],
   },
-  trigger_employee_event: {
+  create_business_opportunity: {
     type: "object",
     properties: {
-      employeeId: { type: "string" },
-      eventType: { type: "string", enum: ["retention_risk", "burnout", "promotion_interest", "talent_poaching"] },
+      cycleId: cycleIdProperty,
+      opportunityKind: { type: "string", enum: ["customer", "mentor", "cofounder", "traction"] },
+      quality: { type: "string", enum: ["modest", "strong", "exceptional"] },
       rationale: { type: "string", maxLength: 240 },
     },
-    required: ["employeeId", "eventType", "rationale"],
+    required: ["cycleId", "opportunityKind", "quality", "rationale"],
   },
-  create_investor_offer: {
+  create_financial_event: {
     type: "object",
     properties: {
-      investorId: { type: "string" },
-      offerProfile: { type: "string", enum: ["conservative", "balanced", "aggressive"], description: "Determines the deterministic offer amount from valuation and stage." },
+      cycleId: cycleIdProperty,
+      eventKind: { type: "string", enum: ["expense", "windfall", "rate_shift"] },
+      severity: { type: "string", enum: ["minor", "moderate", "major"] },
       rationale: { type: "string", maxLength: 240 },
     },
-    required: ["investorId", "offerProfile", "rationale"],
+    required: ["cycleId", "eventKind", "severity", "rationale"],
   },
-  create_acquisition_offer: {
+  create_network_opportunity: {
     type: "object",
     properties: {
-      buyer: { type: "string", maxLength: 100 },
-      offerProfile: { type: "string", enum: ["conservative", "balanced", "aggressive"], description: "Determines the deterministic offer amount from valuation and company quality." },
+      cycleId: cycleIdProperty,
+      quality: { type: "string", enum: ["modest", "strong", "exceptional"] },
       rationale: { type: "string", maxLength: 240 },
     },
-    required: ["buyer", "offerProfile", "rationale"],
+    required: ["cycleId", "quality", "rationale"],
+  },
+  create_housing_event: {
+    type: "object",
+    properties: {
+      cycleId: cycleIdProperty,
+      eventKind: { type: "string", enum: ["repair", "appreciation", "relocation_pressure"] },
+      rationale: { type: "string", maxLength: 240 },
+    },
+    required: ["cycleId", "eventKind", "rationale"],
+  },
+  create_world_event: {
+    type: "object",
+    properties: {
+      cycleId: cycleIdProperty,
+      dimension: { type: "string", enum: ["economy", "laborMarket", "housingMarket", "startupMarket", "interestEnvironment", "technologyTrend"], description: "Exactly one world dimension may move one notch." },
+      direction: { type: "string", enum: ["up", "down"] },
+      rationale: { type: "string", maxLength: 240 },
+    },
+    required: ["cycleId", "dimension", "direction", "rationale"],
+  },
+  complete_director_cycle: {
+    type: "object",
+    properties: {
+      cycleId: cycleIdProperty,
+      outcome: { type: "string", enum: ["observe_only"], description: "Use only when no world intervention is warranted this cycle." },
+      summary: { type: "string", maxLength: 240, description: "Why the Director chose not to intervene." },
+    },
+    required: ["cycleId", "outcome", "summary"],
   },
 } as const;

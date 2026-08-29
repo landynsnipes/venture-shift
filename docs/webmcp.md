@@ -1,29 +1,47 @@
 # WebMCP contract
 
-Registration is intentionally direct and discoverable in `src/webmcp/registerTools.ts`. The application calls the native imperative `document.modelContext.registerTool()` API during startup; WebMCP is not a later adapter and no traditional MCP server is required.
+Registration is in `src/webmcp/registerTools.ts` via `document.modelContext.registerTool()`. When unavailable, `localDirectorAdapter.invoke` uses the same handlers.
 
-When `document.modelContext.registerTool` is available, every tool in `src/webmcp/tools.ts` is registered with a name, description, schema, read-only annotation, and executable handler. When it is unavailable, `localDirectorAdapter.invoke` exposes the same underlying capability handlers as a local deterministic test harness.
+## Cycle protocol
+
+Advancing one chapter opens a Director Cycle. The agent should:
+
+1. Call `get_pending_director_cycle` — marks the cycle `evaluating` and returns `cycle.id`.
+2. Read life state, history, decision profile, threads, finances, career, world, available actions, and Director Budget.
+3. Either invoke **one** mutation with that `cycleId`, or call `complete_director_cycle` with `outcome: "observe_only"`.
+
+Mutations auto-close the cycle. Do not call `complete_director_cycle` after a mutation.
+
+Structured errors:
+
+- `DIRECTOR_CYCLE_REQUIRED`
+- `DIRECTOR_CYCLE_NOT_FOUND`
+- `DIRECTOR_CYCLE_WRONG_TURN`
+- `DIRECTOR_CYCLE_ALREADY_RESOLVED`
+- `DIRECTOR_BUDGET_INSUFFICIENT`
 
 ## Read capabilities
 
-- `get_company_state`
-- `get_financial_state`
-- `get_team`
-- `get_customers`
-- `get_competitors`
-- `get_company_history`
-- `get_ceo_behavior`
+- `get_life_state`
+- `get_life_history`
+- `get_decision_profile`
 - `get_open_threads`
+- `get_financial_state`
+- `get_career_state`
+- `get_world_state`
+- `get_available_opportunities`
 - `get_director_budget`
 
 ## Director capabilities
 
-- `create_competitor_move`
-- `introduce_customer_opportunity`
-- `trigger_employee_event`
-- `create_investor_offer`
-- `create_acquisition_offer`
+- `get_pending_director_cycle`
+- `complete_director_cycle`
+- `create_job_opportunity`
+- `create_career_setback`
+- `create_business_opportunity`
+- `create_financial_event`
+- `create_network_opportunity`
+- `create_housing_event`
+- `create_world_event`
 
-Mutation handlers validate input, referenced entities, budget, and event legality. They create pending events and history entries; they do not directly assign cash, revenue, valuation, behavior, or ownership. Investor and acquisition tools accept a constrained `offerProfile` rather than an amount; the deterministic engine derives the amount from current company state. Player choices resolve those events through the deterministic engine.
-
-The system intentionally does not expose arbitrary state patches or `setCompanyState`.
+Mutations require `cycleId` and `rationale`. Job and financial tools take quality or severity enums; the engine maps them to dollars. `create_world_event` is expensive and may move exactly one world dimension one notch. There is no `setLifeState`.

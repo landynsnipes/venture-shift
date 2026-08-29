@@ -1,21 +1,20 @@
-import { formatRunway } from "../game/engine";
+import { formatMoney } from "../game/engine";
 import type { GameState } from "../game/types";
 
 export const interpretCompany = (state: GameState): string => {
   const priorities: string[] = [];
-  if (state.behavior.productFocus >= 65) priorities.push("engineering and product quality");
-  if (state.behavior.growthAggression >= 65) priorities.push("growth and market capture");
-  if (state.behavior.controlPreference >= 65) priorities.push("founder control");
-  if (state.behavior.financialDiscipline >= 65) priorities.push("financial discipline");
-  if (priorities.length === 0) priorities.push("a balanced operating model");
-  const runway = formatRunway(state.company);
-  const threat = state.competitors.reduce((max, competitor) => Math.max(max, competitor.threatLevel), 0);
-  return `${state.company.name} is prioritizing ${priorities.slice(0, 2).join(" and ")}. Runway is ${runway}; product quality is ${state.company.productQuality}/100 and the strongest competitive threat is ${threat}/100.`;
+  if (state.profile.learningOrientation >= 62) priorities.push("learning");
+  if (state.profile.entrepreneurialDrive >= 62) priorities.push("building");
+  if (state.profile.stabilityPreference >= 62) priorities.push("stability");
+  if (state.profile.autonomyPreference >= 62) priorities.push("autonomy");
+  if (priorities.length === 0) priorities.push("a still-forming path");
+  return `Age ${state.time.age} in ${state.context.location}, ${state.context.jobLabel}. The pattern so far emphasizes ${priorities.slice(0, 2).join(" and ")}. Net worth ${formatMoney(state.life.netWorth)}; wellbeing ${state.life.wellbeing}/100.`;
 };
 
 export const directorReason = (state: GameState): string => {
-  if (state.company.cash < 500_000) return "Runway pressure makes outside interest and talent competition more likely.";
-  if (state.company.productQuality > 70) return "Product strength creates credible openings with larger customers and strategic buyers.";
-  if (state.behavior.employeeLoyalty > 65) return "The CEO's retention pattern makes employee continuity a meaningful world thread.";
-  return "The Director is watching existing threads and will intervene when a believable opportunity or consequence emerges.";
+  if (state.life.debt > 20_000 || state.life.cash < 1_000) return "Thin finances make a money or housing circumstance more plausible than a lottery outcome.";
+  if (state.context.hasStartup || state.context.hasSideProject || state.context.hasBusiness) return "An entrepreneurial thread is active, so traction, setbacks, or recruiting follow from that history.";
+  if (state.profile.learningOrientation >= 62 && state.life.skills >= 40) return "Skill investment has made stronger roles eligible.";
+  if (state.context.careerTrack === "corporate") return "A corporate path makes promotions, hours, and competing offers the coherent next world.";
+  return "The Director is watching existing threads and will intervene only when a believable development follows from this year.";
 };

@@ -1,23 +1,21 @@
 # Simulation rules
 
-Every new run starts with the same Meridian Systems state. Different futures come from CEO decisions, deterministic calculations, persistent history, and bounded Director interventions.
+Every new run starts from the same fictional Age 18 state in Harbor City. Different lives come from participant decisions, deterministic calculations, persistent history, and bounded Director interventions.
 
-This is an adaptive simulation reference implementation, not a generic training platform. Rules and outcomes remain deterministic; scenario progression is adaptive within explicit capabilities and constraints.
+This is not a forecast of a real person's future. Rules and outcomes remain deterministic; scenario progression is adaptive within explicit capabilities.
 
-## Quarter progression
+## Year progression
 
-At quarter end, the engine applies three months of recurring revenue minus expenses, updates customer health, adjusts morale and burnout, changes technical debt and product quality, advances time, regenerates Director Budget by 15, and recalculates financials.
+At year end, the engine adds annual income, subtracts living cost (and applies saving mode if chosen), accrues simple debt interest, may decay unused skills, advances age by one, regenerates Director Budget by 15, recalculates net worth, and opens a pending Director Cycle. The run does not end in bankruptcy. At age 28 the primary CTA becomes Life Review.
 
-Runway is derived from cash divided by monthly net burn. If revenue covers expenses, runway is shown as profitable.
+## Decision profile
 
-## CEO behavior
-
-Behavior metrics are derived from actions and clamped to 0–100. Rejecting financing increases control preference and risk tolerance. Product investment increases product focus and innovation. Cost reduction increases financial discipline but reduces morale and employee loyalty. Raising capital increases growth aggression while reducing founder control and ownership.
+Profile metrics are derived from actions and clamped to 0–100. They are not a psychological diagnosis. Corporate work raises stability preference; startups raise autonomy and entrepreneurial drive; saving raises financial discipline; moving raises mobility.
 
 ## Director Budget
 
-The Director starts with 100 points, regains 15 per quarter, and spends points on semantic interventions. A competitor move costs 12–15 points, a customer opportunity costs 7, an employee event costs 10, investor interest costs 18, and acquisition interest costs 35. The engine rejects an intervention when the budget is insufficient.
+The Director starts with 100 points and regains 15 per year. Approximate costs: job opportunity 10–14, career setback 12, business opportunity 9, financial event 8–14, network 7, housing 11, world event 22. Insufficient budget is rejected.
 
-## After Action Review
+## Life Review
 
-An AAR can be requested at any time with `END SIMULATION & REVIEW`, or is generated automatically for bankruptcy and accepted acquisition. It uses real final state, stored CEO behavior, selected player history, actual Director history, and deterministic performance calculations. It does not make another model call or invent a result.
+A review can be requested early or after age 28. It uses real final state, stored decision profile, selected player history, and actual Director history. It does not make another model call.
