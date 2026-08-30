@@ -17,6 +17,10 @@ button:not(:disabled) { cursor: pointer; }
 .topbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
 .status-pill { color: var(--green); border: 1px solid #294936; background: #102117; padding: 7px 10px; font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: .06em; }
 .status-pill i, .director-label .pulse { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); margin-right: 7px; }
+.status-pill.status-checking { color: #c5ced9; border-color: #3d4b5f; background: #12161e; }
+.status-pill.status-checking i { background: var(--blue); box-shadow: 0 0 12px var(--blue); }
+.status-pill.status-off { color: var(--orange); border-color: #60432e; background: #1a1511; }
+.status-pill.status-off i { background: var(--orange); box-shadow: 0 0 10px var(--orange); }
 .period { font: 500 13px "DM Mono", monospace; color: #d4d9e2; }
 .icon-button { background: transparent; border: 1px solid var(--border); width: 32px; height: 32px; display: grid; place-items: center; color: var(--muted); }
 .icon-button:hover { color: white; border-color: var(--blue); }

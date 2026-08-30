@@ -35,6 +35,27 @@ function formatAge(age: number) {
   return `AGE ${age}`;
 }
 
+function webmcpLabel(status: string) {
+  if (status === "connected") return "WEBMCP CONNECTED";
+  if (status === "checking") return "WEBMCP CHECKING";
+  if (status === "error") return "WEBMCP ERROR";
+  return "WEBMCP UNAVAILABLE";
+}
+
+function webmcpTone(status: string) {
+  if (status === "connected") return "status-on";
+  if (status === "checking") return "status-checking";
+  return "status-off";
+}
+
+function WebMcpPill({ status }: { status: string }) {
+  return (
+    <div className={`status-pill ${webmcpTone(status)}`} title={status === "connected" ? "WebMCP host registered LIFE//SHIFT tools." : "No WebMCP host detected. Local resolve still works."}>
+      <i /> {webmcpLabel(status)}
+    </div>
+  );
+}
+
 function copyFor(action: PlayerAction, game: GameState) {
   const item = actionCopy[action];
   const priorSkills = game.yearBaseline?.context.skillInvestCount ?? 0;
@@ -142,7 +163,6 @@ function App() {
   const cycle = game.director.currentCycle;
   const cycleOpen = cycle?.status === "pending" || cycle?.status === "evaluating";
   const atHorizon = game.time.age >= ENDING_AGE;
-  const statusLabel = mcpStatus === "checking" ? "DIRECTOR STARTING" : "DIRECTOR ONLINE";
   const trajectory = trajectoryFor(game);
   const situation = situationLines(game);
 
@@ -154,7 +174,6 @@ function App() {
         game={game}
         resolution={game.yearResolution}
         mcpStatus={mcpStatus}
-        statusLabel={statusLabel}
         onEnter={() => {
           if (game.time.age >= ENDING_AGE) game.end();
           else game.dismissResolution();
@@ -177,7 +196,7 @@ function App() {
         <div className="brand"><strong>LIFE<span>//</span>SHIFT</strong><small>ADAPTIVE LIFE SIMULATION</small></div>
         <div className="topbar-center"><span className="eyebrow">FICTIONAL LIFE · {displayCity(game.context.location).toUpperCase()}</span><strong>Same beginning. Different decisions. Different life.</strong></div>
         <div className="topbar-right">
-          <div className={`status-pill ${mcpStatus === "error" ? "status-error" : ""}`}><i /> {statusLabel}</div>
+          <WebMcpPill status={mcpStatus} />
           <span className="period">{formatAge(game.time.age)}</span>
           <button className="icon-button" onClick={game.reset} title="Start another life"><RefreshCw size={16} /></button>
         </div>
@@ -319,7 +338,7 @@ function App() {
   );
 }
 
-function YearResolutionScreen({ game, resolution, mcpStatus, statusLabel, onEnter, onReset }: { game: GameState; resolution: YearResolution; mcpStatus: string; statusLabel: string; onEnter: () => void; onReset: () => void }) {
+function YearResolutionScreen({ game, resolution, mcpStatus, onEnter, onReset }: { game: GameState; resolution: YearResolution; mcpStatus: string; onEnter: () => void; onReset: () => void }) {
   const [copied, setCopied] = useState(false);
   const cycle = game.director.currentCycle;
   const outcome = cycleOutcome(cycle);
@@ -345,7 +364,7 @@ function YearResolutionScreen({ game, resolution, mcpStatus, statusLabel, onEnte
         <div className="brand"><strong>LIFE<span>//</span>SHIFT</strong><small>ADAPTIVE LIFE SIMULATION</small></div>
         <div className="topbar-center"><span className="eyebrow">CHAPTER RESOLVED</span><strong>Age {resolution.fromAge} → {resolution.toAge}</strong></div>
         <div className="topbar-right">
-          <div className={`status-pill ${mcpStatus === "error" ? "status-error" : ""}`}><i /> {statusLabel}</div>
+          <WebMcpPill status={mcpStatus} />
           <button className="icon-button" onClick={onReset} title="Start another life"><RefreshCw size={16} /></button>
         </div>
       </header>
